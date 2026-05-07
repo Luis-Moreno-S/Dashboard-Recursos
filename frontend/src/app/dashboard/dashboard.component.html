@@ -1,0 +1,102 @@
+<div class="page-wrap" [class.dark-theme]="isDarkMode">
+  <header class="header">
+    <div>
+      <h1>Centro Oncológico - Quimio Ambulatoria</h1>
+      <p>Panel de atención y uso de recursos en tiempo real</p>
+    </div>
+    <div class="header-controls">
+      <button type="button" class="theme-toggle" (click)="toggleTheme()">
+        {{ isDarkMode ? 'Modo claro' : 'Modo oscuro' }}
+      </button>
+      <span class="badge-live">En vivo</span>
+    </div>
+  </header>
+
+  @if (loading) {
+    <p>Cargando dashboard...</p>
+  } @else if (error) {
+    <p class="error">{{ error }}</p>
+  } @else if (data; as dashboard) {
+    <div class="tv-grid">
+      <section class="tv-left">
+        <p class="section-label">Resumen general</p>
+        <div class="metric-grid">
+          <div class="metric-card"><div class="label">Pacientes hoy</div><div class="value">{{ dashboard.summary.pacientesHoy }}</div></div>
+          <div class="metric-card"><div class="label">En atención</div><div class="value">{{ dashboard.summary.enAtencion }}</div></div>
+          <div class="metric-card"><div class="label">Esperando</div><div class="value">{{ dashboard.summary.esperando }}</div></div>
+          <div class="metric-card"><div class="label">Consultorios activos</div><div class="value">{{ dashboard.summary.consultoriosActivos }}</div></div>
+        </div>
+
+        <div class="resource-section-head">
+          <p class="section-label spaced-0">Estado de recursos - Oncología</p>
+          @if (dashboard.rows.length > resourcesPerPage) {
+            <span class="resource-page-badge">Grupo {{ resourcePageIndex + 1 }} / {{ resourcePageCount(dashboard.rows) }} ({{ dashboard.rows.length }} pacientes)</span>
+          }
+        </div>
+        <div class="resource-list">
+          @for (slot of resourceRowSlots; track slot) {
+            @if (visibleResourceRowAt(slot); as row) {
+              <div class="resource-card">
+                <div class="resource-top">
+                  <div>
+                    <div class="resource-name">{{ row.recurso }} ({{ row.duracionMax }} min)</div>
+                    <div class="resource-patient">{{ row.ticket }} · {{ row.paciente }} · {{ row.especialidad }}</div>
+                  </div>
+                  <span class="badge" [class]="statusClass(row.estado)">{{ row.estado }}</span>
+                </div>
+                <div class="mini-grid mini-grid-resources">
+                  <div class="mini-stat"><div class="mini-label">Tardanza de llegada</div><div class="mini-value">{{ row.asignado }} min</div></div>
+                  <div class="mini-stat"><div class="mini-label">Atención actual</div><div class="mini-value">{{ row.atencion }} min</div></div>
+                  <div class="mini-stat mini-stat-usage">
+                    <div class="mini-label">Uso del recurso</div>
+                    <div class="usage-bar">
+                      <div class="usage-bar-track">
+                        <div
+                          class="usage-bar-fill"
+                          [style.width.%]="usoRecursoWidth(row.usoRecurso)"
+                          [style.background]="usoRecursoColor(row.usoRecurso)"
+                        ></div>
+                      </div>
+                      <span class="usage-bar-value">{{ row.usoRecurso | number:'1.0-2' }}%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <div class="resource-slot-filler" aria-hidden="true"></div>
+            }
+          }
+        </div>
+      </section>
+
+      <section class="tv-right">
+        <p class="section-label">Análisis de datos</p>
+        <div class="charts-grid">
+          <div class="chart-card chart-card--doughnut"><canvas baseChart [data]="tipoClienteChart" [type]="'doughnut'" [options]="tipoClienteOptions"></canvas></div>
+          <div class="chart-card chart-card--doughnut"><canvas baseChart [data]="estadoChart" [type]="'doughnut'" [options]="estadoOptions"></canvas></div>
+          <div class="chart-card chart-card--bar chart-card--minutos-full">
+            <canvas baseChart [data]="minutosChart" [type]="'bar'" [options]="minutosOptions"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <p class="section-label">Detalle completo de la cola</p>
+    <div class="table-card table-tv">
+      <table>
+        <thead>
+          <tr>
+            <th>Ticket</th><th>Paciente</th><th>Hora cita</th><th>Recurso</th><th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of dashboard.rows; track row.ticket) {
+            <tr>
+              <td>{{ row.ticket }}</td><td>{{ row.paciente }}</td><td>{{ row.horaCita }}</td><td>{{ row.recurso }}</td><td><span class="badge" [class]="statusClass(row.estado)">{{ row.estado }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
